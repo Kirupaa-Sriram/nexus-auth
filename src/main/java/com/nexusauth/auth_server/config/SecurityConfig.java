@@ -1,8 +1,11 @@
 package com.nexusauth.auth_server.config;
 
 import com.nexusauth.auth_server.security.CustomUserDetailsService;
+import com.nexusauth.auth_server.security.JwtAuthenticationFilter;
+import com.nexusauth.auth_server.security.JwtService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -10,9 +13,12 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 
@@ -21,18 +27,23 @@ import org.springframework.security.web.context.SecurityContextRepository;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception{
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   JwtService jwtService,
+                                                   CustomUserDetailsService userDetailsService)throws Exception{
         http
-        // Disabled for this JSON API. Note: with cookie sessions this is a real
-        // trade-off; Phase 2 removes cookies, which makes it a non-issue.
+        // No cookies means no CSRF attack surface
                 .csrf(AbstractHttpConfigurer:: disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .anyRequest().authenticated()
                 )
-                // Gives us a proper 401 for unauthenticated requests (and curl -u testing).
-                // Without any entry point Spring answers 403, which confuses everyone.
-                .httpBasic(Customizer.withDefaults());
+                // Minimal 401 (Phase 8 replaces this with a JSON entry point)
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                // Our filter runs where the form-login filter would normally sit
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService),
+                        UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -59,8 +70,8 @@ public class SecurityConfig {
 
     // Spring Security 6 no longer saves the SecurityContext automatically
     // when YOU authenticate manually. We must persist it ourselves.
-    @Bean
+    /*@Bean
     public SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
-    }
+    }*/
 }

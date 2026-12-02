@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: local
   application:
     name: auth-server
   datasource:
@@ -18,3 +20,8 @@ server:
 logging:
   level:
     org.springframework.security: DEBUG
+app:
+  jwt:
+    secret: ${JWT_SECRET}          # app refuses to start without it, which is intended
+    issuer: http://localhost:9000
+    access-token-ttl: 15m
