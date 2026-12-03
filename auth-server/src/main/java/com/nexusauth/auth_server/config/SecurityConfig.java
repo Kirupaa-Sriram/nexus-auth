@@ -73,10 +73,9 @@ public class SecurityConfig {
 
     /** Chain 3: browser login = THE SSO session (form + Google). */
     @Bean @Order(3)
-    SecurityFilterChain webChain(HttpSecurity http, AuthenticationManager authenticationManager,
+    SecurityFilterChain webChain(HttpSecurity http,
                                  FederatedLoginSuccessHandler federatedSuccess) throws Exception {
-        http.authenticationManager(authenticationManager)
-                .authorizeHttpRequests(a -> a
+        http.authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health/**", "/error",
                                 "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())

@@ -89,7 +89,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>com.example.sso.notes.NotesServiceApplication</mainClass>
+                    <mainClass>com.nexusauth.notes.NotesServiceApplication</mainClass>
                 </configuration>
                 <executions>
                     <execution>

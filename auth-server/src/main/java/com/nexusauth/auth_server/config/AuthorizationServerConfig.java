@@ -34,6 +34,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.util.ArrayList;
 import java.util.List;
 
 @Configuration
@@ -105,7 +106,7 @@ public class AuthorizationServerConfig {
             if (!access && !idToken) return;
 
             users.findByEmail(ctx.getPrincipal().getName()).ifPresent(u -> {
-                List<String> roles = u.getRoles().stream().map(r -> r.getName().name()).sorted().toList();
+                List<String> roles = new ArrayList<>(u.getRoles().stream().map(r -> r.getName().name()).sorted().toList());
                 ctx.getClaims().claim("uid", u.getId().toString()).claim("roles", roles);
                 if (idToken) {
                     if (ctx.getAuthorizedScopes().contains("email"))
