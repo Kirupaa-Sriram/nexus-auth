@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: auth-server
+  config:
+    import: optional:configtree:/run/secrets/      # each file in /run/secrets becomes a property named after the file
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/nexus_auth}
+    username: ${DB_USER:nexus}
+  jpa:
+    hibernate:
+      ddl-auto: validate            # Flyway owns the schema. If validate trips on a legacy column type, fix with a migration
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true       # adopts your existing Phase 1–2 database at V1
+    baseline-version: 1
+  security:
+     oauth2:
+       client:
+         registration:
+           google:
+             client-id: ${google_client_id:${GOOGLE_CLIENT_ID:disabled}}
+             client-secret: ${google_client_secret:${GOOGLE_CLIENT_SECRET:disabled}}
+             scope: openid,profile,email
+server:
+  port: 9000
+  servlet:
+    session:
+      cookie:
+        name: NEXUS_AUTH_SID        # MUST differ per app: cookies ignore ports on localhost
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}   # true behind TLS
+    forward-headers-strategy: framework
+
+app:
+  jwt:
+    issuer: ${NEXUS_ISSUER:http://localhost:9000}
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+
+nexus:
+  clients:
+    notes-redirect-uri: http://localhost:8081/login/oauth2/code/nexus
+    spa-redirect-uris:
+      - http://localhost:3000/callback
+      - https://oauth.pstmn.io/v1/callback      # Postman's OAuth2 helper
+
+management:
+  endpoints.web.exposure.include: health,info
+  endpoint.health.probes.enabled: true
+
+springdoc:
+  swagger-ui.path: /swagger-ui.html

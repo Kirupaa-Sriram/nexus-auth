@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    username: sso
+    password: sso123
+app:
+  jwt:
+    secret: coK3jj+9aqfycy/RVdT8H/UEocBxnOr9sqS9qByTAjM=
