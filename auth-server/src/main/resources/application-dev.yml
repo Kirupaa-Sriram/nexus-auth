@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    password: nexus123
+logging:
+  level:
+    org.springframework.security: DEBUG
+app:
+  jwt:
+  # no key locations → ephemeral RSA key (tokens die on restart; fine for dev)
+nexus:
+  clients:
+    notes-secret: notes-dev-secret
+  bootstrap:
+    admin-email: admin@nexus.local
+    admin-password: ChangeMe123!

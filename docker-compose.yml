@@ -1,0 +1,76 @@
+name: nexusauth
+
+x-secrets-all: &app-secrets
+  - db_password
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_DB: nexus_auth
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus_auth"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  nexus-auth:
+    build: { context: ., args: { MODULE: auth-server } }
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/nexus_auth
+      NEXUS_ISSUER: http://localhost:9000          # PUBLIC url: goes into every token's `iss`
+      BOOTSTRAP_ADMIN_EMAIL: admin@nexus.local
+    ports: ["9000:9000"]
+    secrets:
+      - db_password
+      - jwt_private.pem
+      - jwt_public.pem
+      - google_client_id
+      - google_client_secret
+      - notes_client_secret
+      - bootstrap_admin_password
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9000/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+  notes-service:
+    build: { context: ., args: { MODULE: notes-service } }
+    depends_on:
+      postgres: { condition: service_healthy }
+      nexus-auth: { condition: service_healthy }
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/nexus_notes
+      NEXUS_PUBLIC_URL: http://localhost:9000      # browser-facing: authorize redirect + `iss` check
+      NEXUS_INTERNAL_URL: http://nexus-auth:9000   # container-to-container: token, JWKS, userinfo
+    ports: ["8081:8081"]
+    secrets: [db_password, notes_client_secret]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+      interval: 10s
+      retries: 12
+      start_period: 30s
+
+
+volumes:
+  pgdata:
+
+secrets:
+  db_password:              { file: ./secrets/db_password }
+  jwt_private.pem:          { file: ./secrets/jwt_private.pem }
+  jwt_public.pem:           { file: ./secrets/jwt_public.pem }
+  google_client_id:         { file: ./secrets/google_client_id }
+  google_client_secret:     { file: ./secrets/google_client_secret }
+  notes_client_secret:      { file: ./secrets/notes_client_secret }
+  bootstrap_admin_password: { file: ./secrets/bootstrap_admin_password }

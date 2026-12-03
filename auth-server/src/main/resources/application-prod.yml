@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    password: ${db_password}                          # from /run/secrets/db_password
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${google_client_id}
+            client-secret: ${google_client_secret}
+app:
+  jwt:
+    private-key-location: file:/run/secrets/jwt_private.pem
+    public-key-location: file:/run/secrets/jwt_public.pem
+nexus:
+  clients:
+    notes-secret: ${notes_client_secret}
+  bootstrap:
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${bootstrap_admin_password:}
+springdoc:
+  api-docs.enabled: false
+  swagger-ui.enabled: false
+logging:
+  level:
+    root: INFO
+    org.springframework.security: INFO
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
