@@ -27,12 +27,12 @@ spring:
         registration:
           nexus:
             provider: nexus
-            client-id: notes-web              # tasks: tasks-web
-            client-secret: ${notes_client_secret:notes-dev-secret}   # tasks: ${tasks_client_secret:tasks-dev-secret}
+            client-id: notes-web
+            client-secret: ${notes_client_secret:notes-dev-secret}
             authorization-grant-type: authorization_code
             client-authentication-method: client_secret_basic
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
-            scope: openid,profile,email,notes.read,notes.write       # tasks: …,tasks.read,tasks.write
+            scope: openid,profile,email,notes.read,notes.write
         provider:
           nexus:
             # NO issuer-uri here: it would trigger discovery against the public URL from inside the container.

@@ -1,0 +1,8 @@
+services:
+  nexus-auth:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+
+  notes-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev

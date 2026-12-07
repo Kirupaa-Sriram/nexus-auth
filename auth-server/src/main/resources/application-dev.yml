@@ -1,6 +1,6 @@
 spring:
   datasource:
-    password: nexus123
+    password: ${db_password}
 logging:
   level:
     org.springframework.security: DEBUG
@@ -12,4 +12,4 @@ nexus:
     notes-secret: notes-dev-secret
   bootstrap:
     admin-email: admin@nexus.local
-    admin-password: ChangeMe123!
+    admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:ChangeMe123!}
