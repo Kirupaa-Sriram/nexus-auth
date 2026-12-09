@@ -1,0 +1,21 @@
+# Local development. Secrets come from the same files Docker uses (see scripts/init-secrets.sh).
+spring:
+  config:
+    import: optional:configtree:./secrets/,optional:configtree:../secrets/
+  datasource:
+    password: ${db_password}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+app:
+  storage:
+    s3:
+      endpoint: ${NOTES_S3_ENDPOINT:http://localhost:4566}     # LocalStack
+      create-bucket: true
+      # LocalStack accepts any credentials. These dummy values exist ONLY in the dev profile; prod uses the IAM role / default chain.
+      access-key: ${AWS_ACCESS_KEY_ID:test}
+      secret-key: ${AWS_SECRET_ACCESS_KEY:test}
