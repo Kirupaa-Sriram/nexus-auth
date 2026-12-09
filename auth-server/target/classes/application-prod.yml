@@ -10,7 +10,7 @@ spring:
             client-secret: ${google_client_secret}
 app:
   jwt:
-    private-key-location: file:/run/secrets/jwt_private.pem
+    private-key-location: file:/run/secrets/jwt_private.pem # startup fails if these are missing (see AuthorizationServerConfig)
     public-key-location: file:/run/secrets/jwt_public.pem
 nexus:
   clients:
@@ -18,9 +18,7 @@ nexus:
   bootstrap:
     admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
     admin-password: ${bootstrap_admin_password:}
-springdoc:
-  api-docs.enabled: false
-  swagger-ui.enabled: false
+# springdoc stays disabled (base config). Nothing to re-disable here.
 logging:
   level:
     root: INFO

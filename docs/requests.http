@@ -1,0 +1,71 @@
+### IntelliJ HTTP Client. Select the "dev" environment or edit the variables below.
+@auth = http://localhost:9000
+@notes = http://localhost:8081
+
+### 1. Register
+POST {{auth}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "demo@example.com", "password": "Passw0rd-demo1" }
+
+### 2. Login (stores both tokens for the requests below)
+POST {{auth}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "demo@example.com", "password": "Passw0rd-demo1" }
+
+> {%
+    client.global.set("accessToken", response.body.accessToken);
+    client.global.set("refreshToken", response.body.refreshToken);
+%}
+
+### 3. Create a note with tags
+POST {{notes}}/api/notes
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "title": "Sprint planning", "content": "Discuss the roadmap", "tags": ["work", "planning"] }
+
+> {% client.global.set("noteId", response.body.id); %}
+
+### 4. List notes
+GET {{notes}}/api/notes
+Authorization: Bearer {{accessToken}}
+
+### 5. Search: text and/or tag
+GET {{notes}}/api/notes/search?q=roadmap&tag=work&page=0&size=20
+Authorization: Bearer {{accessToken}}
+
+### 6. Upload an attachment (png, jpeg, pdf or text, max 5 MB)
+POST {{notes}}/api/notes/{{noteId}}/attachments
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=nexus
+
+--nexus
+Content-Disposition: form-data; name="file"; filename="hello.txt"
+Content-Type: text/plain
+
+hello attachment
+--nexus--
+
+> {% client.global.set("attachmentId", response.body.id); %}
+
+### 7. List / download attachment
+GET {{notes}}/api/notes/{{noteId}}/attachments
+Authorization: Bearer {{accessToken}}
+
+###
+GET {{notes}}/api/notes/{{noteId}}/attachments/{{attachmentId}}
+Authorization: Bearer {{accessToken}}
+
+### 8. Refresh (rotation). Do NOT send an Authorization header here.
+POST {{auth}}/api/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{refreshToken}}" }
+
+### 9. Logout (revokes the whole refresh-token family)
+POST {{auth}}/api/auth/logout
+Content-Type: application/json
+
+{ "refreshToken": "{{refreshToken}}" }

@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    password: ${db_password}                  # from /run/secrets/db_password
+logging:
+  level:
+    root: INFO
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+# springdoc stays disabled (base config). S3: set NOTES_S3_BUCKET / AWS_REGION and provide credentials via the IAM role.

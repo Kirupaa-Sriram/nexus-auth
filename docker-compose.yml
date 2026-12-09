@@ -1,7 +1,8 @@
+# Production-profile stack: PostgreSQL + auth-server + notes-service. All secrets are Docker secrets (files in ./secrets).
+# Attachments use REAL AWS S3 in this stack: set NOTES_S3_BUCKET/AWS_REGION and provide credentials (IAM role).
+# For local development use the dev override, which adds LocalStack:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 name: nexusauth
-
-x-secrets-all: &app-secrets
-  - db_password
 
 services:
   postgres:
@@ -28,7 +29,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/nexus_auth
       NEXUS_ISSUER: http://localhost:9000          # PUBLIC url: goes into every token's `iss`
       BOOTSTRAP_ADMIN_EMAIL: admin@nexus.local
-    ports: ["9000:9000"]
+    ports: ["9000:9000"]                           # actuator (9001) is deliberately NOT published
     secrets:
       - db_password
       - jwt_private.pem
@@ -38,7 +39,7 @@ services:
       - notes_client_secret
       - bootstrap_admin_password
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:9000/actuator/health | grep -q UP"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9001/actuator/health | grep -q UP"]
       interval: 10s
       timeout: 3s
       retries: 12
@@ -54,14 +55,15 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/nexus_notes
       NEXUS_PUBLIC_URL: http://localhost:9000      # browser-facing: authorize redirect + `iss` check
       NEXUS_INTERNAL_URL: http://nexus-auth:9000   # container-to-container: token, JWKS, userinfo
-    ports: ["8081:8081"]
+      NOTES_S3_BUCKET: ${NOTES_S3_BUCKET:-nexus-notes-attachments}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    ports: ["8081:8081"]                           # actuator (8091) is deliberately NOT published
     secrets: [db_password, notes_client_secret]
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8091/actuator/health | grep -q UP"]
       interval: 10s
       retries: 12
       start_period: 30s
-
 
 volumes:
   pgdata:

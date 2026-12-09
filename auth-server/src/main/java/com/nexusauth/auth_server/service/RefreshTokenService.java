@@ -7,6 +7,7 @@ import com.nexusauth.auth_server.exception.InvalidRefreshTokenException;
 import com.nexusauth.auth_server.repository.RefreshTokenRepository;
 import com.nexusauth.auth_server.security.JwtProperties;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,9 +30,11 @@ public class RefreshTokenService {
     private final RefreshTokenRepository repo;
     private final JwtProperties props;
     private final AuditService audit;
+    private final MeterRegistry metrics;
 
-    public RefreshTokenService(RefreshTokenRepository repo, JwtProperties props, AuditService audit) {
-        this.repo = repo; this.props = props; this.audit = audit;
+
+    public RefreshTokenService(RefreshTokenRepository repo, JwtProperties props, AuditService audit, MeterRegistry metrics) {
+        this.repo = repo; this.props = props; this.audit = audit; this.metrics = metrics;
     }
 
     /** New login → new family. Rotation → same family. */
@@ -62,6 +65,7 @@ public class RefreshTokenService {
         if (current.isRevoked()) {                                     // an old token was replayed → assume theft
             repo.revokeFamily(family, now);
             audit.record("REFRESH_TOKEN_REUSE_DETECTED", email, "family=" + family);
+            metrics.counter("nexus.auth.refresh.reuse.detected").increment();
             throw new InvalidRefreshTokenException("reuse detected");
         }
         if (current.isExpired(now) || !user.isEnabled()) {
@@ -72,6 +76,7 @@ public class RefreshTokenService {
         Issued next = issue(user, family, meta);
         current.revoke(now, next.entity().getId());
         audit.record("TOKEN_REFRESHED", email, "family=" + family);
+        metrics.counter("nexus.auth.refresh.rotated").increment();
         return new Rotation(user, next.rawToken());
     }
 

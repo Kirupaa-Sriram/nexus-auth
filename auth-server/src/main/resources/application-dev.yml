@@ -1,15 +1,26 @@
+# Local development. No secret values live in this file: they come from the same secret files Docker uses.
+#  - Docker Compose: mounted at /run/secrets
+#  - IDE / mvn spring-boot:run: read from ./secrets or ../secrets (run scripts/init-secrets.sh once)
 spring:
+  config:
+    import: optional:configtree:./secrets/,optional:configtree:../secrets/
   datasource:
     password: ${db_password}
+
 logging:
   level:
     org.springframework.security: DEBUG
-app:
-  jwt:
-  # no key locations → ephemeral RSA key (tokens die on restart; fine for dev)
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+# No key locations: an ephemeral RSA key is generated (tokens die on restart, which is fine for dev).
 nexus:
   clients:
-    notes-secret: notes-dev-secret
+    notes-secret: ${notes_client_secret}          # must equal the secret notes-service sends
   bootstrap:
-    admin-email: admin@nexus.local
-    admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:ChangeMe123!}
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:admin@nexus.local}
+    admin-password: ${bootstrap_admin_password}

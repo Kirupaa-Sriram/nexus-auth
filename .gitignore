@@ -1,1 +1,18 @@
+# secrets: never commit
 secrets/
+.env
+*.pem
+
+# build output
+target/
+**/target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log

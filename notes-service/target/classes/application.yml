@@ -1,9 +1,11 @@
 server:
   port: 8081
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
   servlet:
     session:
       cookie:
         name: NOTES_SID
+
 spring:
   application:
     name: nexusauth-notes-service
@@ -12,10 +14,14 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/nexus_notes}
     username: ${DB_USER:nexus}
-    password: ${db_password:nexus123}
+    # password: supplied per profile from the db_password secret. Intentionally no default here.
   jpa:
     hibernate.ddl-auto: validate
     open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   security:
     oauth2:
       resourceserver:
@@ -27,12 +33,12 @@ spring:
         registration:
           nexus:
             provider: nexus
-            client-id: notes-web              # tasks: tasks-web
-            client-secret: ${notes_client_secret:notes-dev-secret}   # tasks: ${tasks_client_secret:tasks-dev-secret}
+            client-id: notes-web
+            client-secret: ${notes_client_secret}        # no default: startup fails if the secret is missing
             authorization-grant-type: authorization_code
             client-authentication-method: client_secret_basic
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
-            scope: openid,profile,email,notes.read,notes.write       # tasks: …,tasks.read,tasks.write
+            scope: openid,profile,email,notes.read,notes.write
         provider:
           nexus:
             # NO issuer-uri here: it would trigger discovery against the public URL from inside the container.
@@ -42,15 +48,37 @@ spring:
             user-info-uri: ${NEXUS_INTERNAL_URL:http://localhost:9000}/userinfo
             user-name-attribute: sub
 
+app:
+  storage:
+    max-attachments-per-note: 10
+    allowed-content-types: image/png,image/jpeg,application/pdf,text/plain
+    s3:
+      bucket: ${NOTES_S3_BUCKET:nexus-notes-attachments}
+      region: ${AWS_REGION:us-east-1}
+      endpoint: ${NOTES_S3_ENDPOINT:}          # blank = real AWS S3
+      create-bucket: false                     # dev profile turns this on for LocalStack
+
+# Actuator on its own port; in Docker it is not published to the host.
 management:
-  endpoints.web.exposure.include: health,info
+  server:
+    port: ${MANAGEMENT_PORT:8091}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
+management.metrics.distribution.percentiles-histogram.http.server.requests: true
+
+# Fail closed: API docs are OFF unless the dev profile turns them on.
 springdoc:
-  api-docs.enabled: ${SWAGGER_ENABLED:true}
-  swagger-ui.enabled: ${SWAGGER_ENABLED:true}
----
-spring:
-  config.activate.on-profile: prod
-logging.level.root: INFO
-springdoc:
-  api-docs.enabled: false
-  swagger-ui.enabled: false
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

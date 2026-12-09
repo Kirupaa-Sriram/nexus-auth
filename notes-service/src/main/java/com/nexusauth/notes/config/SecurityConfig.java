@@ -18,6 +18,19 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    /** Actuator is served on the management port (not published to the host). Only health/info/prometheus are reachable. */
+    @Bean
+    @Order(0)
+    SecurityFilterChain actuator(HttpSecurity http) throws Exception {
+        http.securityMatcher("/actuator/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
+                        .anyRequest().denyAll());
+        return http.build();
+    }
     /**
      * Resource Server: Bearer JWT. The decoder is auto-configured from
      * spring.security.oauth2.resourceserver.jwt.{jwk-set-uri,issuer-uri}: keys come from the INTERNAL URL,

@@ -38,6 +38,22 @@ import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 @EnableWebSecurity
 @EnableMethodSecurity            // turns on @PreAuthorize / @PostAuthorize
 public class SecurityConfig {
+
+    /**
+     * Chain 0: actuator. Served on the separate management port (never published to the host), so Prometheus can
+     * scrape it on the Docker network. Only health, info and prometheus are reachable; everything else is denied.
+     */
+    @Bean @Order(0)
+    SecurityFilterChain actuatorChain(HttpSecurity http) throws Exception {
+        http.securityMatcher("/actuator/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
+                        .anyRequest().denyAll());
+        return http.build();
+    }
+
     /** Chain 1: Authorization Server endpoints (/oauth2/**, /.well-known/**, /userinfo, /connect/**) */
     @Bean @Order(1)
     SecurityFilterChain authorizationServerChain(HttpSecurity http) throws Exception {
@@ -76,7 +92,7 @@ public class SecurityConfig {
     SecurityFilterChain webChain(HttpSecurity http,
                                  FederatedLoginSuccessHandler federatedSuccess) throws Exception {
         http.authorizeHttpRequests(a -> a
-                        .requestMatchers("/actuator/health/**", "/error",
+                        .requestMatchers("/error",
                                 "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(Customizer.withDefaults())       // generated page lists the form AND the Google link

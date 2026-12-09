@@ -33,6 +33,17 @@ public class NoteController {
         return service.list(uid(jwt), p);
     }
 
+    /** GET /api/notes/search?q=meeting&tag=work&page=0&size=20 : text match on title/content, optional tag filter. */
+    @GetMapping("/search")
+    @PreAuthorize("hasAuthority('SCOPE_notes.read')")
+    public Page<NoteResponse> search(@AuthenticationPrincipal Jwt jwt,
+                                     @RequestParam(required = false) String q,
+                                     @RequestParam(required = false) String tag,
+                                     @RequestParam(defaultValue = "0") int page,
+                                     @RequestParam(defaultValue = "20") int size) {
+        return service.search(uid(jwt), q, tag, page, size);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('SCOPE_notes.write')")

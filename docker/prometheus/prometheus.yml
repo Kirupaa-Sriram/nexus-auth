@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: nexus-auth
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["nexus-auth:9001"]        # management port, reachable only on the Docker network
+
+  - job_name: notes-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["notes-service:8091"]

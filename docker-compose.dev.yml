@@ -1,8 +1,32 @@
+# Development override: dev profile (Swagger on, debug logs) + LocalStack as a local S3.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# LocalStack's free image now needs an auth token (since March 2026). Two options:
+#   1) Default below: pinned 4.14, the last release that runs without a token. No sign-up, but no updates.
+#   2) Current image: export LOCALSTACK_IMAGE=localstack/localstack:latest LOCALSTACK_AUTH_TOKEN=<free hobby token>
+# The application code only speaks the S3 API, so either works (as would MinIO).
 services:
+  localstack:
+    image: ${LOCALSTACK_IMAGE:-localstack/localstack:4.14}
+    environment:
+      SERVICES: s3
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:-}
+    ports: ["127.0.0.1:4566:4566"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:4566/_localstack/health > /dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   nexus-auth:
     environment:
       SPRING_PROFILES_ACTIVE: dev
+    ports: ["127.0.0.1:9001:9001"]                 # dev only: curl localhost:9001/actuator/prometheus
 
   notes-service:
+    depends_on:
+      localstack: { condition: service_healthy }
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      NOTES_S3_ENDPOINT: http://localstack:4566
+    ports: ["127.0.0.1:8091:8091"]

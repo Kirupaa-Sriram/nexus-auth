@@ -42,6 +42,8 @@ public class JwtService {
                 .claim("uid", user.getId().toString())
                 .claim("email", user.getEmail())
                 .claim("roles", roles)
+                // RFC 9068 style: space-delimited string. Same shape Spring Authorization Server emits for OAuth2 tokens.
+                .claim("scope", String.join(" ", props.firstPartyScopes()))
                 .build();
 
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();

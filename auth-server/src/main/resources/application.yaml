@@ -6,13 +6,14 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/nexus_auth}
     username: ${DB_USER:nexus}
+    # password: supplied per profile from the db_password secret. Intentionally no default here.
   jpa:
     hibernate:
-      ddl-auto: validate            # Flyway owns the schema. If validate trips on a legacy column type, fix with a migration
+      ddl-auto: validate            # Flyway owns the schema
     open-in-view: false
   flyway:
     enabled: true
-    baseline-on-migrate: true       # adopts your existing Phase 1–2 database at V1
+    baseline-on-migrate: true      # adopts a pre-Flyway database at V1
     baseline-version: 1
   security:
      oauth2:
@@ -24,6 +25,7 @@ spring:
              scope: openid,profile,email
 server:
   port: 9000
+  forward-headers-strategy: ${FORWARD_HEADERS:none}    # set to "framework" behind a reverse proxy / load balancer
   servlet:
     session:
       cookie:
@@ -31,13 +33,13 @@ server:
         http-only: true
         same-site: lax
         secure: ${COOKIE_SECURE:false}   # true behind TLS
-    forward-headers-strategy: framework
 
 app:
   jwt:
     issuer: ${NEXUS_ISSUER:http://localhost:9000}
     access-token-ttl: 15m
     refresh-token-ttl: 7d
+    first-party-scopes: notes.read,notes.write   # scopes stamped on /api/auth/login and /api/auth/refresh tokens
 
 nexus:
   clients:
@@ -46,9 +48,28 @@ nexus:
       - http://localhost:3000/callback
       - https://oauth.pstmn.io/v1/callback      # Postman's OAuth2 helper
 
+# Actuator lives on its own port. In Docker it is NOT published to the host; Prometheus scrapes it over the network.
 management:
-  endpoints.web.exposure.include: health,info
-  endpoint.health.probes.enabled: true
+  server:
+    port: ${MANAGEMENT_PORT:9001}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
+management.metrics.distribution.percentiles-histogram.http.server.requests: true
 
+# Fail closed: API docs are OFF unless a profile (dev) explicitly turns them on.
 springdoc:
-  swagger-ui.path: /swagger-ui.html
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+    path: /swagger-ui.html

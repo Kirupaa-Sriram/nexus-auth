@@ -11,6 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -43,13 +45,17 @@ public class AuthorizationServerConfig {
 
     /** The ONE signing key. Used by SAS (access/ID tokens) and by JwtService (first-party tokens). */
     @Bean
-    JWKSource<SecurityContext> jwkSource(JwtProperties props, ResourceLoader loader) throws Exception {
+    JWKSource<SecurityContext> jwkSource(JwtProperties props, ResourceLoader loader, Environment env) throws Exception {
         RSAKey rsa;
         if (hasText(props.privateKeyLocation()) && hasText(props.publicKeyLocation())) {
             RSAPrivateKey priv = read(loader.getResource(props.privateKeyLocation()), true);
             RSAPublicKey pub = read(loader.getResource(props.publicKeyLocation()), false);
             rsa = new RSAKey.Builder(pub).privateKey(priv).keyIDFromThumbprint().build();
         } else {
+            if (env.acceptsProfiles(Profiles.of("prod"))) {
+                // Fail closed: an ephemeral key in prod silently invalidates every token on each restart.
+                throw new IllegalStateException("app.jwt.private-key-location and app.jwt.public-key-location must be set in the prod profile");
+            }
             log.warn("No RSA key configured: generating an EPHEMERAL key. All tokens die on restart. Never do this in prod.");
             KeyPairGenerator gen = KeyPairGenerator.getInstance("RSA");
             gen.initialize(2048);
